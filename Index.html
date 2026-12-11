@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Color by Number — 5 Levels</title>
+  <style>
+    :root {
+      --bg: #FAF7F0;
+      --card: #FFFFFF;
+      --ink: #1F2937;
+      --muted: #6B7280;
+      --line: #E5E7EB;
+      --accent: #2563EB;
+      --accent-soft: #EFF6FF;
+      --success: #16A34A;
+      --success-soft: #F0FDF4;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "PingFang HK", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .level-meta {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .progress-bar-wrap {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 10px;
+      background: #F3F4F6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3B82F6, #10B981);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .progress-text {
+      font-size: 13px;
+      font-weight: 800;
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .canvas-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    svg#scene {
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      display: block;
+      border-radius: 14px;
+      background: #FFFFFF;
+      border: 1px solid #EEF2F7;
+      user-select: none;
+    }
+
+    .zone {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .zone:hover {
+      opacity: 0.9;
+    }
+
+    .zone-label {
+      font-size: 15px;
+      font-weight: 800;
+      fill: #111827;
+      pointer-events: none;
+      dominant-baseline: central;
+      text-anchor: middle;
+    }
+
+    .zone-label.done {
+      opacity: 0;
+    }
+
+    .toolbar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .palette-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .palette-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 6px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      background: #F9FAFB;
+    }
+
+    .swatch-btn.active {
+      border-color: var(--ink);
+      background: var(--accent-soft);
+      transform: translateY(-2px);
+    }
+
+    .swatch-btn.completed {
+      opacity: 0.55;
+    }
+
+    .swatch-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 2px solid rgba(0, 0, 0, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #FFFFFF;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    .swatch-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .level-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .level-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #FAFAFA;
+      text-align: left;
+    }
+
+    .level-item.current {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #E5E7EB;
+      color: #374151;
+    }
+
+    .badge.done {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .win-banner {
+      text-align: center;
+      padding: 8px 4px;
+    }
+
+    .win-emoji {
+      font-size: 40px;
+      line-height: 1.2;
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF;
+      }
+      header, .progress-bar-wrap, .toolbar, .palette-card, .modal-backdrop {
+        display: none !important;
+      }
+      .app {
+        padding: 0;
+        max-width: 100%;
+      }
+      .canvas-card {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+      }
+      svg#scene {
+        max-width: 100%;
+        border: 1px solid #D1D5DB;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-title">Color by Number</div>
+        <div class="level-meta" id="levelMeta">Level 1 of 5 · Frog</div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="openLevelsBtn">Levels</button>
+        <button type="button" class="primary" id="nextLevelBtn">Next →</button>
+      </div>
+    </header>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-text" id="progressText">0%</div>
+    </div>
+
+    <div class="canvas-card">
+      <svg id="scene" viewBox="0 0 400 300" role="img" aria-label="Coloring Canvas"></svg>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button type="button" id="hintBtn">Hint</button>
+          <button type="button" id="undoBtn">Undo</button>
+          <button type="button" id="resetBtn">Reset</button>
+        </div>
+        <div class="toolbar-group">
+          <button type="button" id="printBtn">Print</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <div class="palette-title">
+        <span>Pick a color number</span>
+        <span id="statusHint">Tap a number, then tap matching area</span>
+      </div>
+      <div class="palette-grid" id="paletteGrid"></div>
+    </div>
+  </div>
+
+  <!-- Level Picker Modal -->
+  <div class="modal-backdrop" id="levelsModal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Choose a Picture</h2>
+        <button type="button" id="closeLevelsBtn">✕</button>
+      </div>
+      <div class="level-list" id="levelList"></div>
+    </div>
+  </div>
+
+  <!-- 100% Completion Modal -->
+  <div class="modal-backdrop" id="winModal" aria-hidden="true">
+    <div class="modal">
+      <div class="win-banner">
+        <div class="win-emoji">🎉🌟🎨</div>
+        <h2 class="modal-title" style="margin-top:6px;">Awesome! 100% Complete</h2>
+        <p id="winDesc" style="margin:6px 0 0;color:var(--muted);font-size:14px;">You finished this picture!</p>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" id="replayLevelBtn">Color Again</button>
+        <button type="button" class="primary" id="winNextBtn">Next Picture →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PALETTE = {
+      1: { name: "Green",  color: "#22C55E" },
+      2: { name: "Blue",   color: "#38BDF8" },
+      3: { name: "Yellow", color: "#FACC15" },
+      4: { name: "Red",    color: "#F87171" },
+      5: { name: "Navy",   color: "#1E3A8A" },
+      6: { name: "Orange", color: "#FB923C" },
+      7: { name: "Purple", color: "#A855F7" }
+    };
+
+    const LEVELS = [
+      {
+        id: "frog",
+        name: "Frog",
+        colors: [1, 2, 3, 4],
+        zones: [
+          { id: "bg",    num: 2, type: "rect",    attrs: { x: 0, y: 0, width: 400, height: 225 }, lx: 40,  ly: 35 },
+          { id: "pond",  num: 2, type: "rect",    attrs: { x: 0, y: 225, width: 400, height: 75 }, lx: 340, ly: 262 },
+          { id: "pad",   num: 1, type: "ellipse", attrs: { cx: 200, cy: 252, rx: 115, ry: 24 }, lx: 120, ly: 254 },
+          { id: "body",  num: 1, type: "ellipse", attrs: { cx: 200, cy: 175, rx: 78, ry: 62 }, lx: 200, ly: 192 },
+          { id: "belly", num: 3, type: "ellipse", attrs: { cx: 200, cy: 188, rx: 46, ry: 36 }, lx: 200, ly: 190 },
+          { id: "eyeL",  num: 3, type: "circle",  attrs: { cx: 162, cy: 112, r: 24 }, lx: 162, ly: 112 },
+          { id: "eyeR",  num: 3, type: "circle",  attrs: { cx: 238, cy: 112, r: 24 }, lx: 238, ly: 112 },
+          { id: "cheekL",num: 4, type: "circle",  attrs: { cx: 146, cy: 156, r: 12 }, lx: 146, ly: 156 },
+          { id: "cheekR",num: 4, type: "circle",  attrs: { cx: 254, cy: 156, r: 12 }, lx: 254, ly: 156 }
+        ]
+      },
+      {
+        id: "penguin",
+        name: "Penguin",
+        colors: [5, 2, 3, 6],
+        zones: [
+          { id: "sky",    num: 2, type: "rect",    attrs: { x: 0, y: 0, width: 400, height: 240 }, lx: 42,  ly: 36 },
+          { id: "ice",    num: 2, type: "rect",    attrs: { x: 0, y: 240, width: 400, height: 60 }, lx: 345, ly: 270 },
+          { id: "body",   num: 5, type: "ellipse", attrs: { cx: 200, cy: 165, rx: 70, ry: 90 }, lx: 152, ly: 145 },
+          { id: "wingL",  num: 5, type: "ellipse", attrs: { cx: 124, cy: 165, rx: 18, ry: 48 }, lx: 124, ly: 165 },
+          { id: "wingR",  num: 5, type: "ellipse", attrs: { cx: 276, cy: 165, rx: 18, ry: 48 }, lx: 276, ly: 165 },
+          { id: "belly",  num: 3, type: "ellipse", attrs: { cx: 200, cy: 180, rx: 44, ry: 62 }, lx: 200, ly: 192 },
+          { id: "beak",   num: 6, type: "polygon", attrs: { points: "184,126 216,126 200,148" }, lx: 200, ly: 133 },
+          { id: "footL",  num: 6, type: "ellipse", attrs: { cx: 168, cy: 256, rx: 24, ry: 11 }, lx: 168, ly: 256 },
+          { id: "footR",  num: 6, type: "ellipse", attrs: { cx: 232, cy: 256, rx: 24, ry: 11 }, lx: 232, ly: 256 }
+        ]
+      },
+      {
+        id: "whale",
+        name: "Whale",
+        colors: [2, 5, 3, 6],
+        zones: [
+          { id: "sky",     num: 2, type: "rect",    attrs: { x: 0, y: 0, width: 400, height: 150 }, lx: 40,  ly: 34 },
+          { id: "sea",     num: 2, type: "rect",    attrs: { x: 0, y: 150, width: 400, height: 150 }, lx: 355, ly: 265 },
+          { id: "spoutL",  num: 3, type: "circle",  attrs: { cx: 125, cy: 84, r: 14 }, lx: 125, ly: 84 },
+          { id: "spoutR",  num: 3, type: "circle",  attrs: { cx: 155, cy: 84, r: 14 }, lx: 155, ly: 84 },
+          { id: "tail",    num: 5, type: "polygon", attrs: { points: "295,175 345,132 332,175 352,212" }, lx: 325, ly: 175 },
+          { id: "whale",   num: 5, type: "ellipse", attrs: { cx: 195, cy: 178, rx: 105, ry: 54 }, lx: 165, ly: 155 },
+          { id: "under",   num: 3, type: "ellipse", attrs: { cx: 195, cy: 204, rx: 78, ry: 22 }, lx: 195, ly: 206 },
+          { id: "fin",     num: 6, type: "ellipse", attrs: { cx: 185, cy: 192, rx: 24, ry: 12 }, lx: 185, ly: 192 }
+        ]
+      },
+      {
+        id: "rocket",
+        name: "Rocket",
+        colors: [4, 3, 2, 6, 7],
+        zones: [
+          { id: "space",   num: 7, type: "rect",    attrs: { x: 0, y: 0, width: 400, height: 300 }, lx: 38,  ly: 36 },
+          { id: "nose",    num: 4, type: "polygon", attrs: { points: "200,34 156,105 244,105" }, lx: 200, ly: 80 },
+          { id: "body",    num: 3, type: "rect",    attrs: { x: 156, y: 105, width: 88, height: 115 }, lx: 200, ly: 192 },
+          { id: "window",  num: 2, type: "circle",  attrs: { cx: 200, cy: 142, r: 22 }, lx: 200, ly: 142 },
+          { id: "finL",    num: 4, type: "polygon", attrs: { points: "156,155 112,220 156,220" }, lx: 140, ly: 200 },
+          { id: "finR",    num: 4, type: "polygon", attrs: { points: "244,155 288,220 244,220" }, lx: 260, ly: 200 },
+          { id: "flame",   num: 6, type: "polygon", attrs: { points: "172,220 228,220 200,282" }, lx: 200, ly: 244 }
+        ]
+      },
+      {
+        id: "rainbow",
+        name: "Rainbow",
+        colors: [4, 6, 3, 1, 2, 7],
+        zones: [
+          { id: "sky",     num: 2, type: "rect",    attrs: { x: 0, y: 0, width: 400, height: 245 }, lx: 38,  ly: 34 },
+          { id: "meadow",  num: 1, type: "rect",    attrs: { x: 0, y: 245, width: 400, height: 55 }, lx: 350, ly: 274 },
+          { id: "arc1",    num: 4, type: "circle",  attrs: { cx: 200, cy: 230, r: 140 }, lx: 78,  ly: 162 },
+          { id: "arc2",    num: 6, type: "circle",  attrs: { cx: 200, cy: 230, r: 120 }, lx: 98,  ly: 166 },
+          { id: "arc3",    num: 3, type: "circle",  attrs: { cx: 200, cy: 230, r: 100 }, lx: 118, ly: 170 },
+          { id: "arc4",    num: 1, type: "circle",  attrs: { cx: 200, cy: 230, r: 80 },  lx: 138, ly: 174 },
+          { id: "arc5",    num: 7, type: "circle",  attrs: { cx: 200, cy: 230, r: 60 },  lx: 158, ly: 178 },
+          { id: "inner",   num: 2, type: "circle",  attrs: { cx: 200, cy: 230, r: 40 },  lx: 200, ly: 212 },
+          { id: "cloudL",  num: 3, type: "ellipse", attrs: { cx: 82, cy: 232, rx: 46, ry: 22 }, lx: 82,  ly: 232 },
+          { id: "cloudR",  num: 3, type: "ellipse", attrs: { cx: 318, cy: 232, rx: 46, ry: 22 }, lx: 318, ly: 232 }
+        ]
+      }
+    ];
+
+    const state = {
+      levelIndex: 0,
+      selectedColor: 1,
+      painted: LEVELS.map(() => ({})),
+      history: LEVELS.map(() => []),
+      celebrated: LEVELS.map(() => false)
+    };
+
+    const sceneEl = document.getElementById("scene");
+    const paletteGridEl = document.getElementById("paletteGrid");
+    const levelMetaEl = document.getElementById("levelMeta");
+    const progressFillEl = document.getElementById("progressFill");
+    const progressTextEl = document.getElementById("progressText");
+    const statusHintEl = document.getElementById("statusHint");
+    const levelsModalEl = document.getElementById("levelsModal");
+    const levelListEl = document.getElementById("levelList");
+    const winModalEl = document.getElementById("winModal");
+    const winDescEl = document.getElementById("winDesc");
+
+    function currentLevel() {
+      return LEVELS[state.levelIndex];
+    }
+
+    function currentPainted() {
+      return state.painted[state.levelIndex];
+    }
+
+    function getPct() {
+      const lvl = currentLevel();
+      const painted = currentPainted();
+      const doneCount = lvl.zones.filter(z => painted[z.id] === z.num).length;
+      return Math.round((doneCount / lvl.zones.length) * 100);
+    }
+
+    function ensureValidSelectedColor() {
+      const lvl = currentLevel();
+      if (!lvl.colors.includes(state.selectedColor)) {
+        state.selectedColor = lvl.colors[0];
+      }
+    }
+
+    function renderScene() {
+      const lvl = currentLevel();
+      const painted = currentPainted();
+      sceneEl.innerHTML = "";
+
+      for (const z of lvl.zones) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", z.type);
+        for (const [k, v] of Object.entries(z.attrs)) {
+          el.setAttribute(k, v);
+        }
+        const isDone = painted[z.id] === z.num;
+        el.setAttribute("fill", isDone ? PALETTE[z.num].color : "#FFFFFF");
+        el.setAttribute("stroke", "#1F2937");
+        el.setAttribute("stroke-width", "2.2");
+        el.classList.add("zone");
+        el.dataset.zoneId = z.id;
+        el.addEventListener("click", () => handleZoneClick(z));
+        sceneEl.appendChild(el);
+      }
+
+      for (const z of lvl.zones) {
+        const isDone = painted[z.id] === z.num;
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", z.lx);
+        label.setAttribute("y", z.ly);
+        label.textContent = String(z.num);
+        label.classList.add("zone-label");
+        if (isDone) label.classList.add("done");
+        sceneEl.appendChild(label);
+      }
+    }
+
+    function renderPalette() {
+      const lvl = currentLevel();
+      const painted = currentPainted();
+      paletteGridEl.innerHTML = "";
+
+      for (const num of lvl.colors) {
+        const info = PALETTE[num];
+        const remaining = lvl.zones.filter(z => z.num === num && painted[z.id] !== num).length;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch-btn";
+        if (state.selectedColor === num) btn.classList.add("active");
+        if (remaining === 0) btn.classList.add("completed");
+
+        btn.innerHTML = `
+          <span class="swatch-dot" style="background:${info.color}">${num}</span>
+          <span class="swatch-name">${remaining === 0 ? "✓ " : ""}${info.name}</span>
+        `;
+
+        btn.addEventListener("click", () => {
+          state.selectedColor = num;
+          statusHintEl.textContent = `Selected #${num} (${info.name})`;
+          renderPalette();
+        });
+
+        paletteGridEl.appendChild(btn);
+      }
+    }
+
+    function renderProgress() {
+      const lvl = currentLevel();
+      const pct = getPct();
+      levelMetaEl.textContent = `Level ${state.levelIndex + 1} of ${LEVELS.length} · ${lvl.name}`;
+      progressFillEl.style.width = `${pct}%`;
+      progressTextEl.textContent = `${pct}%`;
+
+      if (pct === 100 && !state.celebrated[state.levelIndex]) {
+        state.celebrated[state.levelIndex] = true;
+        winDescEl.textContent = `You completed ${lvl.name} (Level ${state.levelIndex + 1})!`;
+        winModalEl.classList.add("open");
+      }
+    }
+
+    function handleZoneClick(zone) {
+      const painted = currentPainted();
+      const prev = painted[zone.id] || null;
+      if (zone.num === state.selectedColor) {
+        if (prev !== zone.num) {
+          state.history[state.levelIndex].push({ zoneId: zone.id, prev });
+          painted[zone.id] = zone.num;
+          statusHintEl.textContent = `Nice! Colored #${zone.num} (${PALETTE[zone.num].name})`;
+          renderAll();
+        }
+      } else {
+        statusHintEl.textContent = `That area is #${zone.num} (${PALETTE[zone.num].name})`;
+      }
+    }
+
+    function renderAll() {
+      ensureValidSelectedColor();
+      renderScene();
+      renderPalette();
+      renderProgress();
+    }
+
+    function openLevelsModal() {
+      levelListEl.innerHTML = "";
+      LEVELS.forEach((lvl, idx) => {
+        const doneCount = lvl.zones.filter(z => state.painted[idx][z.id] === z.num).length;
+        const pct = Math.round((doneCount / lvl.zones.length) * 100);
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "level-item" + (idx === state.levelIndex ? " current" : "");
+        item.innerHTML = `
+          <div>
+            <div style="font-weight:800;font-size:15px;">${idx + 1}. ${lvl.name}</div>
+            <div style="font-size:12px;color:var(--muted);">Colors: ${lvl.colors.map(c => PALETTE[c].name).join(", ")}</div>
+          </div>
+          <span class="badge ${pct === 100 ? "done" : ""}">${pct}%</span>
+        `;
+        item.addEventListener("click", () => {
+          state.levelIndex = idx;
+          levelsModalEl.classList.remove("open");
+          renderAll();
+        });
+        levelListEl.appendChild(item);
+      });
+      levelsModalEl.classList.add("open");
+    }
+
+    document.getElementById("openLevelsBtn").addEventListener("click", openLevelsModal);
+    document.getElementById("closeLevelsBtn").addEventListener("click", () => {
+      levelsModalEl.classList.remove("open");
+    });
+
+    document.getElementById("nextLevelBtn").addEventListener("click", () => {
+      state.levelIndex = (state.levelIndex + 1) % LEVELS.length;
+      renderAll();
+    });
+
+    document.getElementById("winNextBtn").addEventListener("click", () => {
+      winModalEl.classList.remove("open");
+      state.levelIndex = (state.levelIndex + 1) % LEVELS.length;
+      renderAll();
+    });
+
+    document.getElementById("replayLevelBtn").addEventListener("click", () => {
+      winModalEl.classList.remove("open");
+      state.painted[state.levelIndex] = {};
+      state.history[state.levelIndex] = [];
+      state.celebrated[state.levelIndex] = false;
+      renderAll();
+    });
+
+    document.getElementById("hintBtn").addEventListener("click", () => {
+      const lvl = currentLevel();
+      const painted = currentPainted();
+      const nextZone = lvl.zones.find(z => painted[z.id] !== z.num);
+      if (nextZone) {
+        state.selectedColor = nextZone.num;
+        statusHintEl.textContent = `Hint: #${nextZone.num} (${PALETTE[nextZone.num].name}) is at (${nextZone.lx}, ${nextZone.ly})`;
+        renderPalette();
+      }
+    });
+
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      const hist = state.history[state.levelIndex];
+      if (!hist.length) return;
+      const last = hist.pop();
+      if (last.prev) {
+        state.painted[state.levelIndex][last.zoneId] = last.prev;
+      } else {
+        delete state.painted[state.levelIndex][last.zoneId];
+      }
+      state.celebrated[state.levelIndex] = false;
+      statusHintEl.textContent = "Undid last color";
+      renderAll();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state.painted[state.levelIndex] = {};
+      state.history[state.levelIndex] = [];
+      state.celebrated[state.levelIndex] = false;
+      statusHintEl.textContent = "Level reset";
+      renderAll();
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => {
+      window.print();
+    });
+
+    [levelsModalEl, winModalEl].forEach(backdrop => {
+      backdrop.addEventListener("click", e => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
